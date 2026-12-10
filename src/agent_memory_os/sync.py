@@ -327,11 +327,11 @@ def import_bundle(
                         source_peer=source_peer, trusted=trusted, local_agents=local_agents,
                     )
                 elif kind == "link":
-                    _merge_link(store, entry, stats)
+                    _merge_link(store, entry, stats, trusted=trusted)
                 elif kind == "profile":
-                    _merge_profile(store, entry, stats)
+                    _merge_profile(store, entry, stats, trusted=trusted)
                 elif kind == "tombstone":
-                    _apply_tombstone(store, entry, stats)
+                    _apply_tombstone(store, entry, stats, trusted=trusted)
                 elif kind == "team":
                     _merge_team(store, entry, stats, org_scope=org_scope)
                 elif kind == "project":
@@ -348,6 +348,28 @@ def import_bundle(
     return stats
 
 
+def _snapshot_origin(store, *, mem_id=None, owner=None):
+    """Local-only provenance, never read from an incoming source JSON field.
+
+    The opt-in signed snapshot lane creates this table transactionally. Older
+    stores remain unchanged. This guard must ship with the importer: legacy
+    anonymous sync must not overwrite signed rows after successful delivery.
+    """
+    if not store.conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='owner_snapshot_origins'"
+    ).fetchone():
+        return None
+    field, value = ("memory_id", mem_id) if mem_id is not None else ("owner", owner)
+    row = store.conn.execute(
+        f"SELECT sender FROM owner_snapshot_origins WHERE {field}=? LIMIT 1", (value,)
+    ).fetchone()
+    return row[0] if row else None
+
+
+def _reject_snapshot_record(stats):
+    stats["origin_records_rejected"] = stats.get("origin_records_rejected", 0) + 1
+
+
 def _merge_memory(
     store,
     entry: dict,
@@ -356,8 +378,14 @@ def _merge_memory(
     source_peer=None,
     trusted=True,
     local_agents: set[str] | frozenset[str] = frozenset(),
+    authenticated_origin: str | None = None,
 ) -> None:
     entry = dict(entry)
+    origin = _snapshot_origin(store, mem_id=entry["id"])
+    if not trusted and origin is not None and origin != authenticated_origin:
+        stats["memories_skipped"] += 1
+        _reject_snapshot_record(stats)
+        return
     if entry.get("expires_at") is not None:
         try:
             entry["expires_at"] = normalize_iso_timestamp(
@@ -471,8 +499,11 @@ def _tag_source(source, peer: str | None) -> str:
     return json.dumps(data, ensure_ascii=False)
 
 
-def _apply_tombstone(store, entry: dict, stats: dict) -> None:
+def _apply_tombstone(store, entry: dict, stats: dict, *, trusted=True) -> None:
     mem_id, deleted_at = entry["id"], entry.get("deleted_at") or ""
+    if not trusted and _snapshot_origin(store, mem_id=mem_id) is not None:
+        _reject_snapshot_record(stats)
+        return
     row = store.conn.execute(
         "SELECT updated_at FROM memories WHERE id = ?", (mem_id,)
     ).fetchone()
@@ -658,7 +689,11 @@ def _apply_org_tombstone(store, entry: dict, stats: dict, *, org_scope: str | No
     )
 
 
-def _merge_link(store, entry: dict, stats: dict) -> None:
+def _merge_link(store, entry: dict, stats: dict, *, trusted=True) -> None:
+    if not trusted and any(_snapshot_origin(store, mem_id=entry[k]) is not None
+                           for k in ("src_id", "dst_id")):
+        _reject_snapshot_record(stats)
+        return
     # Only keep links whose endpoints exist after the memory merge pass;
     # bundles list memories before links, so ordering is already safe.
     endpoints = store.conn.execute(
@@ -699,7 +734,10 @@ def _merge_link(store, entry: dict, stats: dict) -> None:
         stats["links_merged"] += 1
 
 
-def _merge_profile(store, entry: dict, stats: dict) -> None:
+def _merge_profile(store, entry: dict, stats: dict, *, trusted=True) -> None:
+    if not trusted and _snapshot_origin(store, owner=entry["agent_id"]) is not None:
+        _reject_snapshot_record(stats)
+        return
     existing = store.conn.execute(
         "SELECT updated_at FROM recall_profiles WHERE agent_id = ?", (entry["agent_id"],)
     ).fetchone()
