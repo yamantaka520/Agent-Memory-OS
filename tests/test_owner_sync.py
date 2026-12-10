@@ -1,6 +1,7 @@
 """Registered remote-owner exchange and adversarial signed snapshot boundary."""
 import copy
 import json
+import os
 import subprocess
 import sys
 
@@ -207,13 +208,15 @@ def test_bounded_exact_envelope(fleet, mutation):
 def test_key_and_grant_files_must_be_private_and_not_overwritten(tmp_path):
     path = tmp_path / "key"
     public = s.keygen(path)
-    assert path.stat().st_mode & 0o777 == 0o600
+    if os.name == "posix":
+        assert path.stat().st_mode & 0o777 == 0o600
     assert "private_key" not in public
     with pytest.raises(FileExistsError):
         s.keygen(path)
-    path.chmod(0o644)
-    with pytest.raises(ValueError, match="0600"):
-        s._read_json(path, private=True)
+    if os.name == "posix":
+        path.chmod(0o644)
+        with pytest.raises(ValueError, match="0600"):
+            s._read_json(path, private=True)
 
 
 def test_cli_actual_subprocess_default_dry_run_and_explicit_apply(fleet, tmp_path):
@@ -232,9 +235,10 @@ def test_cli_actual_subprocess_default_dry_run_and_explicit_apply(fleet, tmp_pat
     assert result.returncode == 0, result.stdout + result.stderr
     assert json.loads(result.stdout)["memories_added"] == 1
     assert clients[1].get(mem.id).owner == "alice"
-    keyfile.chmod(0o644)
-    result = subprocess.run(command, text=True, capture_output=True)
-    assert result.returncode == 2 and "0600" in result.stdout
+    if os.name == "posix":
+        keyfile.chmod(0o644)
+        result = subprocess.run(command, text=True, capture_output=True)
+        assert result.returncode == 2 and "0600" in result.stdout
 
 
 def test_unsigned_legacy_cannot_mutate_signed_rows(fleet, tmp_path):

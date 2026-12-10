@@ -183,7 +183,7 @@ def export_bundle(
         clauses.append("json_array_length(visibility) > 0")
     where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
     exported_ids: set[str] = set()
-    with path.open("w", encoding="utf-8") as handle:
+    with path.open("w", encoding="utf-8", newline="\n") as handle:
         contract = contract_for(CURRENT_BUNDLE_VERSION)
         header = encode_header(contract, node_name=node_name)
         handle.write(json.dumps(header, ensure_ascii=False) + "\n")

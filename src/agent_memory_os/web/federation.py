@@ -362,7 +362,7 @@ def build_federation_router(ctx: WebContext) -> APIRouter:
             except crypto.SyncCryptoError as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
         with lock:
-            with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as handle:
+            with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8", newline="\n") as handle:
                 handle.write(body)
             try:
                 stats = import_bundle(

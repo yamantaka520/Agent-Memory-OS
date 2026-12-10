@@ -51,7 +51,7 @@ def _read_json(path, *, private=False):
         info = os.fstat(handle.fileno())
         if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_BYTES:
             raise ValueError("not a bounded regular file")
-        if private and (info.st_mode & 0o077 or info.st_uid != os.getuid()):
+        if private and os.name == "posix" and (info.st_mode & 0o077 or info.st_uid != os.getuid()):
             raise ValueError("key/grant file must be owned by this uid and mode 0600")
         body = handle.read(MAX_BYTES + 1)
     if len(body) > MAX_BYTES:
