@@ -1,19 +1,62 @@
 # AgentMemoryOS Roadmap
 
-Last updated: 2026-07-25
+Last updated: 2026-12-10
 
 Governance rules:
 
 1. A milestone is "done" only when its features are merged, tested, and
-   evidenced in this repository. Production claims (canary percentages,
-   default-backend status, traffic switches) belong in `PROJECT_STATUS.md`
-   with evidence, never here.
+   evidenced in this repository. Current package version and release history
+   live in `pyproject.toml`, `CHANGELOG.md`, and Git tags (legacy
+   `PROJECT_STATUS.md` / `PROGRESS.md` files are retained as historical
+   snapshots only).
 2. **Web console parity is part of Done**: every engine feature that changes
    what users can inspect or control (new memory fields, new operations, new
    retrieval behavior) ships with matching Web UI support in the same
    milestone — the console must never lag the engine.
 
-## Shipped — v1.0.0 (current release)
+## Unreleased (post-1.10.1)
+
+- **Inspectable federation outcomes (PR #27)**: persistent latest bundle-import
+  and mesh-sync results in the Federation panel with per-peer details, named
+  counts, and `X-AMOS-Import-Outcome: rolled-back` confirmation on failed
+  imports.
+- **Web API & CI hardening**: HTTP security headers (`X-Content-Type-Options`,
+  `X-Frame-Options`, `Referrer-Policy`, `Content-Security-Policy`), bounded
+  streaming body checks (HTTP 413 / 400 UTF-8 handling) on `/api/sync/import`,
+  off-lock streaming on `/api/sync/export`, Ruff static checks in CI, and MCP
+  extra coverage in the release workflow.
+
+## Shipped — v1.10.x (temporal recall & hardening)
+
+- **v1.10.1 (2026-09-22)**: console membership routes invalidate recall cache
+  immediately; mounted peer path prefixes included in signed fleet targets;
+  fleet-proxy body decoding errors return HTTP 400; operational constants
+  centralized in `constants.py` and Web UI logo isolated in `assets.py`.
+- **v1.10.0 (2026-09-17)**: time-windowed `search` (`--since`/`--until`,
+  `--time-field`) applied across every retrieval track; anchored `timeline`
+  recall across SDK/CLI/API/MCP; requester-aware ACL hard gate added to
+  `resonance_search` (#20).
+
+## Shipped — v1.9.x (team rename & mounted-prefix security)
+
+- **v1.9.1 (2026-09-17, security release)**: auth middleware classifies router
+  effective paths (`get_route_path`) so mounted path prefixes cannot bypass
+  bearer/fleet gates (#17); direct/list/graph reads refresh cached team
+  membership on cross-connection revocations (#16).
+- **v1.9.0 (2026-08-19)**: transactional `team rename` in CLI and console;
+  `agy` first-class agent kind; authoritative `agents.teams` mirror rebuild.
+
+## Shipped — v1.8.x (remote fleet console, systemd self-update & MCP v2)
+
+- **v1.8.2 (2026-08-07)**: Hermes & MCP worker-thread SQLite handoff safety;
+  MCP Python SDK v2 (`MCPServer`) support with v1 source-checkout fallback;
+  self-update relaunch log visibility in console.
+- **v1.8.1 (2026-07-28)**: in-process systemd-safe self-update path.
+- **v1.8.0 (2026-07-25)**: remote management mode via signed `/api/fleet/proxy`
+  when switching "Acting as" to a managed node's identity; whitelisted console
+  log viewer (`Tools -> Logs`).
+
+## Shipped — v1.0.0
 
 - SQLite + FTS5 source of truth; requester-aware ACL and expiry hard gates
 - Truth arbitration, context budget packs with auditable decisions
@@ -194,4 +237,19 @@ not just what exists.
 4. **Project-scoped sync** — SHIPPED: `sync export --team <project>`
    bundles one team's memories, boundary-safe links, and member profiles.
 
-## Later / research
+## Later / next
+
+- **Authenticated enrolled-owner federation**: support cryptographically
+  authenticated, explicitly granted owner snapshot sync (with local origin
+  pinning and legacy downgrade guards) so enrolled multi-node owners can
+  exchange team-scoped memories without weakening anonymous anti-impersonation.
+- **Core modularization**: decompose monolithic `db.py`, `web_app.py`,
+  `cli.py`, and `web_ui.py` into focused domain modules and static console
+  assets while preserving the zero-build packaging and public Python API.
+- **Revocation & expiry end-to-end regression suite** (community #28):
+  deterministic multi-resident fixtures proving context-pack revocation,
+  expiry exclusion, and explicit provenance over recency alone.
+- **Cross-store interchange & optional audit guidance** (community #29):
+  documented schema-mapping adapter for importing/exporting external memory
+  records (e.g. lessons -> `procedure`/`note` with origin tracking) and clear
+  boundaries for caller-side delivery receipts vs. optional audit logging.

@@ -7,6 +7,8 @@ tagged on GitHub/GitLab.
 ## [Unreleased]
 
 - Make bundle import and mesh-sync outcomes inspectable in the Federation panel, with persistent latest-operation results, per-peer details, named counts, and explicit confirmed rollback versus unconfirmed outcomes. Import errors now include a rollback confirmation header when the importer has rolled back; sync and bundle-processing behavior is unchanged.
+- Harden Web API responses and sync endpoints: attach default HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Content-Security-Policy`), enforce a bounded payload size (HTTP 413) and strict UTF-8 decoding (HTTP 400) on `POST /api/sync/import`, and stream unencrypted `GET /api/sync/export` responses outside the database lock.
+- Add Ruff static checks to CI, include the `mcp` extra in the release test gate, eliminate `datetime.utcnow()` deprecation warnings in sync timestamp skew checks, and align `docs/ROADMAP.md` plus historical status snapshots with current releases.
 
 ## [1.10.1] — 2026-09-22
 

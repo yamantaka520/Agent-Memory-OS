@@ -1,5 +1,7 @@
 # Current Project Status — AgentMemoryOS
 
+> **Historical snapshot (2026-06-17, v0.1.0 era).** Retained for governance audit history only — not current runtime or repository state. See `pyproject.toml`, `CHANGELOG.md`, and `docs/ROADMAP.md`.
+
 Last updated: 2026-06-17 21:17:01 CST (+0800)
 
 ## Repository facts
