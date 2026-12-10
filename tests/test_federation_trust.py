@@ -102,7 +102,7 @@ def test_semi_trusted_peer_cannot_impersonate_local_agent(tmp_path):
     assert target.get("mem_forged_1") is None
 
     # A full-trust import (own node) is allowed to carry any owner.
-    stats2 = target.import_bundle(forged, trusted=True)
+    target.import_bundle(forged, trusted=True)
     assert target.get("mem_forged_1") is not None
 
 

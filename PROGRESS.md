@@ -1,5 +1,7 @@
 # AgentMemoryOS Progress
 
+> **Historical snapshot (last updated 2026-07-11, v0.9.0 era).** Retained for historical provenance only. For current version, release history, and roadmap, see `pyproject.toml`, `CHANGELOG.md`, and `docs/ROADMAP.md`.
+
 Last updated: 2026-07-11
 
 ## Current project status

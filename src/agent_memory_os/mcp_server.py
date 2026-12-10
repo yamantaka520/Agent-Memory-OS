@@ -57,7 +57,7 @@ def create_server():  # pragma: no cover - optional integration scaffold
             # MCP Python SDK v2 (current stable API). getattr keeps static
             # analysis compatible with development environments still on v1.
             from mcp import server as mcp_server
-            MCPServer = getattr(mcp_server, "MCPServer")
+            MCPServer = getattr(mcp_server, "MCPServer")  # noqa: B009
         except (ImportError, AttributeError):
             # Keep source checkouts usable with the maintained v1 SDK line;
             # packaged installs require v2 through the `mcp` extra below.

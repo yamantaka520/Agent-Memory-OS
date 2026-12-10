@@ -82,6 +82,20 @@ WEB_FLEET_CONTENT_PREFIXES = (
     "/api/sync/export",
 )
 WEB_LOG_TAIL_READ_BYTES = 2_000_000  # bounded read so huge logs can't OOM the console
+WEB_SYNC_IMPORT_MAX_BYTES = 50 * 1024 * 1024  # 50 MiB upper bound for /api/sync/import
+WEB_SYNC_EXPORT_CHUNK_BYTES = 64 * 1024
+WEB_SECURITY_HEADERS = (
+    ("X-Content-Type-Options", "nosniff"),
+    ("X-Frame-Options", "DENY"),
+    ("Referrer-Policy", "no-referrer"),
+    (
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+        "connect-src 'self'; frame-ancestors 'none'; "
+        "base-uri 'self'; form-action 'self'",
+    ),
+)
 
 # Web UI
 WEB_UI_TOAST_DURATION_MILLISECONDS = 4_200

@@ -1,6 +1,4 @@
 import pytest
-import os
-import shutil
 import tempfile
 from pathlib import Path
 from agent_memory_os.client import MemoryClient
@@ -66,7 +64,7 @@ def test_dco_session_isolation(client):
 
     # Offload both
     id_a = client.offload_context(state_a, session_a)
-    id_b = client.offload_context(state_b, session_b)
+    client.offload_context(state_b, session_b)
 
     # A specific snapshot id remains bound to its recorded session.
     with pytest.raises(ValueError, match=f"Snapshot {id_a} not found"):

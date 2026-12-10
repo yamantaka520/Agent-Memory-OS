@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-import os
 from pathlib import Path
 import sys
 
@@ -155,7 +153,7 @@ def test_path_show_and_install(tmp_path, monkeypatch, capsys):
 
     rc = cli.main(["path", "install"])
     assert rc == 0
-    out = capsys.readouterr().out
+    capsys.readouterr()
     zshrc = tmp_path / ".zshrc"
     assert zshrc.exists() and "/nonexistent/scripts-dir" in zshrc.read_text()
     # idempotent

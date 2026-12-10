@@ -161,7 +161,7 @@ def test_import_bundle_rolls_back_on_corrupt_line(tmp_path):
         '"helpful_count": 0, "unhelpful_count": 0}\n'
         '{"kind": "memory", TRUNCATED-NOT-JSON\n'
     )
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError):
         client.import_bundle(bundle)
 
     # The valid line before the corrupt one must have been rolled back.

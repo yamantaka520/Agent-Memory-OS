@@ -4,9 +4,13 @@ All notable changes, newest first. Releases are published to
 [PyPI](https://pypi.org/project/agent-memory-os/) via Trusted Publishing and
 tagged on GitHub/GitLab.
 
-## [Unreleased]
+## [1.11.0] — 2026-12-10
 
 - Make bundle import and mesh-sync outcomes inspectable in the Federation panel, with persistent latest-operation results, per-peer details, named counts, and explicit confirmed rollback versus unconfirmed outcomes. Import errors now include a rollback confirmation header when the importer has rolled back; sync and bundle-processing behavior is unchanged.
+- Harden Web API responses and sync endpoints: attach default HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Content-Security-Policy`), enforce a bounded payload size (HTTP 413) and strict UTF-8 decoding (HTTP 400) on `POST /api/sync/import`, and stream unencrypted `GET /api/sync/export` responses outside the database lock.
+- Add opt-in authenticated exact-ID owner snapshot sync (`python -m agent_memory_os.owner_sync`) with local `owner_snapshot_origins` downgrade guards in `sync.py`, enabling enrolled multi-node owners to exchange team-scoped records without weakening anonymous anti-impersonation.
+- Add Ruff static checks to CI, include the `mcp` extra in the release test gate, eliminate `datetime.utcnow()` deprecation warnings in sync timestamp skew checks, and align `docs/ROADMAP.md` plus historical status snapshots with current releases.
+- Modularize the codebase without changing behavior or the public Python API: extract the console's HTML/CSS/JS into package static assets that `web_ui.PAGE` assembles byte-identically at import time (with a syntax-check test), split `MemoryStore` into composable domain mixins under `store/`, split the FastAPI app into typed routers under `web/` (74 routes verified one-to-one against the previous app), and move store-backed CLI command bodies into `cmds/` with unchanged subcommands and exit codes.
 
 ## [1.10.1] — 2026-09-22
 

@@ -1,5 +1,7 @@
 # AgentMemoryOS Project Status
 
+> **Historical snapshot (2026-06-09, v0.1.0 era).** Retained for audit provenance only — do not treat claims below as current runtime or release state. For current version, shipped features, and roadmap, see `pyproject.toml`, `CHANGELOG.md`, `git tag`, and `docs/ROADMAP.md`.
+
 ## Intent
 
 Build an open-source local-first memory extension similar in spirit to Mem0.ai, optimized for AI agent teams that need durable memory plus RAM-backed fast recall without exhausting prompt context.

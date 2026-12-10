@@ -1,9 +1,6 @@
 """Regression tests for the batch-2 review fixes (D5, D7, D8, D10, D12, D13, D14)."""
 
 import os
-import sys
-
-import pytest
 
 from agent_memory_os import MemoryClient
 from agent_memory_os.context_pack import approx_tokens

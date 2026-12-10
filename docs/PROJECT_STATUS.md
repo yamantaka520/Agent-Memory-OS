@@ -1,5 +1,7 @@
 # 專案狀態 (Project Status) - Agent Memory OS
 
+> **歷史快照（早期 DCO 衝刺紀錄）。** 僅保留作為歷史演進參考，不代表目前版本與線上狀態；請以 `pyproject.toml`、`CHANGELOG.md` 與 `docs/ROADMAP.md` 為現行單一事實來源。
+
 本文件為 Agent Memory OS 的單一事實來源 (Single Source of Truth, SSOT)，用於追蹤專案的演進路徑、目前進度以及治理狀態。
 
 ## 🚀 演進路徑 (Evolution Path)

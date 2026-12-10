@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentMemoryOS Web UI</title>
+<link rel="icon" type="image/png" href="__AMOS_LOGO_DATA_URI__">
+<style>
+__AMOS_CONSOLE_CSS__
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><img class="logo" src="__AMOS_LOGO_DATA_URI__" alt=""> AgentMemoryOS <span style="font-weight:400;color:var(--muted);font-size:13px">Web UI</span><span id="node-name" style="font-weight:400;color:var(--muted);font-size:12px;margin-left:6px"></span></div>
+    <div class="stats">
+      <span class="chip">Total memories <b id="stat-total">–</b></span>
+      <span class="chip">Links <b id="stat-links">–</b></span>
+    </div>
+    <div class="acting">
+      <span title="Requester identity used for search, context packs and feedback. Empty = unrestricted admin view.">Acting as</span>
+      <select id="acting-as"><option value="">admin (all)</option></select>
+    </div>
+  </div>
+  <nav class="tabs">
+    <button data-tab="dashboard" class="active">Dashboard</button>
+    <button data-tab="search">Search</button>
+    <button data-tab="browse">Browse</button>
+    <button data-tab="graph">Graph</button>
+    <button data-tab="agents">Agents</button>
+    <button data-tab="teams">Teams</button>
+    <button data-tab="fleet">Fleet</button>
+    <button data-tab="add">Add memory</button>
+    <button data-tab="tools">Tools</button>
+  </nav>
+</header>
+
+<main>
+  <div id="ro-banner"></div>
+  <div id="remote-banner" style="display:none;margin:8px 0;padding:7px 12px;border-radius:8px;background:rgba(210,153,34,.14);border:1px solid var(--warn,#d29922);font-size:13px;align-items:center;gap:10px">
+    <span id="remote-banner-text"></span>
+    <button class="ghost" id="btn-remote-exit" style="font-size:11px;padding:2px 10px">Back to this node</button>
+  </div>
+  <section class="tab active" id="tab-dashboard">
+    <div class="tiles">
+      <div class="tile"><span class="tilelabel">Memories</span><span class="tileval" id="d-total">–</span></div>
+      <div class="tile"><span class="tilelabel">Links</span><span class="tileval" id="d-links">–</span></div>
+      <div class="tile"><span class="tilelabel">Pinned</span><span class="tileval" id="d-pinned">–</span></div>
+      <div class="tile"><span class="tilelabel">Expired</span><span class="tileval" id="d-expired">–</span></div>
+      <div class="tile"><span class="tilelabel">Archived</span><span class="tileval" id="d-archived">–</span></div>
+    </div>
+    <div class="panel"><h3>Token usage</h3>
+      <div class="tiles" id="usage-cards">
+        <div class="tile usagecard"><span class="tilelabel">Total</span><span class="tileval" id="u-total">–</span><span class="sub" id="u-total-sub"></span></div>
+        <div class="tile usagecard"><span class="tilelabel">Top agent</span><span class="tileval" id="u-agent">–</span><span class="sub" id="u-agent-sub"></span></div>
+        <div class="tile usagecard"><span class="tilelabel">Top team</span><span class="tileval" id="u-team">–</span><span class="sub" id="u-team-sub"></span></div>
+        <div class="tile usagecard"><span class="tilelabel">Top project</span><span class="tileval" id="u-project">–</span><span class="sub" id="u-project-sub"></span></div>
+      </div>
+    </div>
+    <div class="panelgrid">
+      <div class="panel"><h3>By scope</h3><div class="hbars" id="d-scope"></div></div>
+      <div class="panel"><h3>By type</h3><div class="hbars" id="d-type"></div></div>
+    </div>
+    <div class="panel"><h3>New memories · last 14 days</h3><div class="cols" id="d-activity"></div></div>
+    <div class="panelgrid">
+      <div class="panel"><h3>Link relations</h3><div class="hbars" id="d-relations"></div></div>
+      <div class="panel"><h3>Most recalled</h3><div class="toplist" id="d-top"></div></div>
+    </div>
+    <div class="panel"><h3>Resonance health</h3>
+      <div class="healthrow" id="d-health"></div>
+      <div class="toplist" id="d-hubs" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-search">
+    <div class="searchrow">
+      <input id="q" type="search" placeholder="Search memories… (associative recall included)">
+      <button class="primary" id="btn-search">Search</button>
+    </div>
+    <div class="cards" id="search-results">
+      <div class="empty"><div class="big">◈</div>Search your agent's memory.<br>Results resonate through linked memories, gated by the acting identity.</div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-browse">
+    <div class="filterrow">
+      <select id="filter-scope">
+        <option value="">all scopes</option>
+        <option>user</option><option>agent</option><option>project</option>
+        <option>team</option><option>global</option>
+      </select>
+      <select id="filter-type">
+        <option value="">all types</option>
+        <option>note</option><option>preference</option><option>fact</option>
+        <option>procedure</option><option>environment</option><option>decision</option>
+        <option>warning</option>
+      </select>
+      <input id="filter-owner" type="text" placeholder="owner…">
+      <button class="ghost" id="btn-filter">Apply</button>
+    </div>
+    <div class="cards" id="browse-results"></div>
+    <div class="loadmore"><button class="ghost" id="btn-more">Load more</button></div>
+  </section>
+
+  <section class="tab" id="tab-graph">
+    <div class="row" style="margin-bottom:8px">
+      <label style="font-size:13px;color:var(--muted)">Filter</label>
+      <select id="graph-filter" style="max-width:260px"><option value="">All</option></select>
+    </div>
+    <div class="graphwrap">
+      <canvas id="graph-canvas"></canvas>
+      <div class="graphlegend" id="graph-legend"></div>
+      <div class="graphtip" id="graph-tip"></div>
+    </div>
+    <p class="graphhint">Association graph for the acting identity — an edge is shown only when both memories are visible to it. Drag nodes to untangle; click to copy a memory id.</p>
+  </section>
+
+  <section class="tab" id="tab-agents">
+    <div class="panel">
+      <h3>Register / update an agent</h3>
+      <p class="hint" style="font-size:12.5px;color:var(--muted);margin:0 0 12px">One project can mix Claude Code, Codex, OpenClaw, and multiple Hermes profiles against this store. Register each with its teams — team members automatically see <code>team:&lt;id&gt;</code> memories, and MCP servers declare identity via <code>AGENT_MEMORY_AGENT_ID</code>.</p>
+      <div class="filterrow">
+        <input id="ag-id" type="text" placeholder="agent id (e.g. neo)">
+        <input id="ag-name" type="text" placeholder="display name">
+        <select id="ag-kind">
+          <option>claude-code</option><option>codex</option><option>openclaw</option>
+          <option>hermes</option><option>agy</option><option selected>custom</option>
+        </select>
+        <input id="ag-teams" type="text" placeholder="teams, comma separated (= projects)">
+        <button class="ghost" id="btn-agent-save">Save agent</button>
+      </div>
+    </div>
+    <div class="cards" id="agents-list"></div>
+  </section>
+
+  <section class="tab" id="tab-teams">
+    <div class="panel">
+      <h3>Create a team</h3>
+      <p class="hint" style="font-size:12.5px;color:var(--muted);margin:0 0 12px">A team is a set of node members; each project under it draws members from the team. Team memory reaches all team members; project memory reaches only that project's members.</p>
+      <div class="filterrow">
+        <input id="tm-id" type="text" placeholder="team id (e.g. apollo)">
+        <input id="tm-name" type="text" placeholder="display name (optional)">
+        <button class="ghost" id="btn-team-create">Create team</button>
+      </div>
+    </div>
+    <div id="teams-list" style="margin-top:12px"></div>
+  </section>
+
+  <section class="tab" id="tab-fleet">
+    <div class="panel">
+      <h3>Fleet console</h3>
+      <p class="hint" style="font-size:12.5px;color:var(--muted);margin:0 0 12px">Every node this console manages, at a glance: version, health, memory totals, owners. Cross-node actions are signed with this node's fleet key and verified, capability-checked, and audited by each node independently — no shared secret crosses the wire.</p>
+      <div class="row">
+        <button class="ghost" id="btn-fleet-refresh">Refresh fleet</button>
+        <button class="ghost" id="btn-fleet-sync-all">⇆ Sync all</button>
+        <button class="ghost" id="btn-fleet-update-all">⬆ Update all</button>
+      </div>
+      <div id="fleet-console-card" style="margin-top:10px"></div>
+      <div id="fleet-drift" style="margin-top:6px;font-size:13px;color:var(--warn,#d29922)"></div>
+    </div>
+    <div class="toplist" id="fleet-nodes" style="margin-top:12px"></div>
+    <div id="fleet-out" style="margin-top:8px;font-size:13px;color:var(--muted)"></div>
+    <div class="panel" id="fleet-browse" style="display:none;margin-top:12px">
+      <h3 id="fleet-browse-title">Remote memories</h3>
+      <p class="hint" style="font-size:11.5px">Read live from the node over a signed request — nothing is copied here. The node checks the read-private capability and records this read in its own audit log.</p>
+      <div class="row">
+        <input id="fleet-browse-owner" type="text" placeholder="owner…" style="font-size:12px;padding:3px 8px;max-width:160px">
+        <button class="ghost" id="btn-fleet-browse-apply">Apply</button>
+        <button class="ghost" id="btn-fleet-browse-more">Load more</button>
+        <button class="ghost" id="btn-fleet-browse-close">Close</button>
+      </div>
+      <div class="toplist" id="fleet-browse-list" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-add">
+    <form class="addform" id="add-form">
+      <label class="field full">Content
+        <textarea id="f-content" required placeholder="What should be remembered?"></textarea>
+      </label>
+      <label class="field">Owner
+        <input type="text" id="f-owner" value="default">
+      </label>
+      <label class="field">Scope
+        <select id="f-scope">
+          <option>user</option><option>agent</option><option>project</option>
+          <option>team</option><option>global</option>
+        </select>
+      </label>
+      <label class="field">Type
+        <select id="f-type">
+          <option>note</option><option>preference</option><option>fact</option>
+          <option>procedure</option><option>environment</option><option>decision</option>
+          <option>warning</option>
+        </select>
+      </label>
+      <label class="field">Tags <span style="font-weight:400">(comma separated)</span>
+        <input type="text" id="f-tags" placeholder="deploy, checklist">
+      </label>
+      <label class="field full">Visibility <span style="font-weight:400">(comma separated: <code>global</code>, <code>agent:neo</code>, <code>team:core</code> — empty = owner only)</span>
+        <input type="text" id="f-visibility" placeholder="owner only">
+      </label>
+      <label class="field">Importance
+        <span class="sliderrow"><input type="range" id="f-importance" min="0" max="1" step="0.05" value="0.5"><output id="o-importance">0.50</output></span>
+      </label>
+      <label class="field">Confidence
+        <span class="sliderrow"><input type="range" id="f-confidence" min="0" max="1" step="0.05" value="0.8"><output id="o-confidence">0.80</output></span>
+      </label>
+      <label class="field">Expires at <span style="font-weight:400">(optional)</span>
+        <input type="datetime-local" id="f-expires">
+      </label>
+      <div class="field checks" style="justify-content:flex-start; padding-top: 22px;">
+        <label><input type="checkbox" id="f-pinned"> Pinned</label>
+        <label><input type="checkbox" id="f-autolink" checked> Auto-link similar</label>
+      </div>
+      <div class="full" style="display:flex;justify-content:flex-end">
+        <button class="primary" type="submit">Save memory</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="tab" id="tab-tools">
+    <div class="toolgrid">
+      <div class="tool" style="grid-column: 1 / -1;">
+        <h3>Context pack preview</h3>
+        <p class="hint">Exactly what would be injected into the prompt for the acting identity, with per-memory decisions.</p>
+        <div class="row">
+          <input id="pack-q" type="text" placeholder="Query">
+          <input id="pack-tokens" type="number" value="1200" min="32" max="32000" style="max-width:110px">
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)"><input type="checkbox" id="pack-reinforce" style="accent-color:var(--accent)"> auto-reinforce</label>
+          <button class="ghost" id="btn-pack">Build pack</button>
+        </div>
+        <div id="pack-out"></div>
+      </div>
+      <div class="tool" style="grid-column: 1 / -1;">
+        <h3>Orchestrated context <span style="font-weight:400;color:var(--muted);font-size:12px">(budget-aware, v0.4)</span></h3>
+        <p class="hint">One call, five buckets: session snapshot pointer, bedrock constants, proactive warnings and procedures, then relevance recall. With a session id, repeated calls skip what was already delivered.</p>
+        <div class="row">
+          <input id="orch-task" type="text" placeholder="Task description">
+          <input id="orch-session" type="text" placeholder="session id (optional)" style="max-width:170px">
+          <input id="orch-tokens" type="number" value="2000" min="128" max="32000" style="max-width:100px">
+          <button class="ghost" id="btn-orchestrate">Orchestrate</button>
+        </div>
+        <div id="orch-out"></div>
+      </div>
+      <div class="tool">
+        <h3>Link two memories</h3>
+        <p class="hint">Authoritative association edge; resonance recall follows it.</p>
+        <div class="row"><input id="link-src" type="text" placeholder="src memory id"></div>
+        <div class="row"><input id="link-dst" type="text" placeholder="dst memory id"></div>
+        <div class="row">
+          <select id="link-rel">
+            <option>related_to</option><option>caused_by</option><option>supersedes</option>
+            <option>derived_from</option><option>co_recalled</option>
+          </select>
+          <input id="link-weight" type="number" value="0.5" min="0" max="1" step="0.1" style="max-width:90px">
+          <button class="ghost" id="btn-link">Link</button>
+        </div>
+      </div>
+      <div class="tool">
+        <h3>Consolidate</h3>
+        <p class="hint">Merge exact duplicates and synthesize strongly co-recalled clusters into concept memories. Visibility boundaries are never crossed.</p>
+        <button class="ghost" id="btn-consolidate">Run consolidation</button>
+        <div id="consolidate-out" style="margin-top:10px;font-size:13px;color:var(--muted)"></div>
+      </div>
+      <div class="tool" style="grid-column: 1 / -1;">
+        <h3>Retention &amp; archive</h3>
+        <p class="hint">Move expired memories into the cold archive (out of recall, restorable). Optionally also archive unpinned memories idle beyond N decay half-lives.</p>
+        <div class="row">
+          <button class="ghost" id="btn-retention">Archive expired</button>
+          <input id="retention-halflives" type="number" min="1" step="0.5" value="__AMOS_RETENTION_MIN_HALF_LIVES__" style="max-width:90px" title="decay half-lives">
+          <button class="ghost" id="btn-retention-decay">Also archive decayed</button>
+        </div>
+        <div id="retention-out" style="margin:6px 0;font-size:13px;color:var(--muted)"></div>
+        <div class="toplist" id="archive-list"></div>
+      </div>
+      <div class="tool" style="grid-column: 1 / -1;">
+        <h3>Maintenance</h3>
+        <p class="hint">Ops utilities: scan health, clean orphaned memories (scoped to a group with no members — visible to nobody), rebuild the search index, and reclaim disk.</p>
+        <div class="row">
+          <button class="ghost" id="btn-maint-scan">Scan health</button>
+          <button class="ghost" id="btn-maint-orphans">Delete orphan memories</button>
+          <button class="ghost" id="btn-maint-reindex">Rebuild index</button>
+          <button class="ghost" id="btn-maint-vacuum">Vacuum</button>
+          <button class="ghost" id="btn-maint-update">Check for updates</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input id="node-name-input" placeholder="node name" style="font-size:12px;padding:3px 8px;min-width:200px">
+          <button class="ghost" id="btn-node-rename">Rename node</button>
+        </div>
+        <p class="hint" style="font-size:11.5px">The node name is what peers see for this instance; peers refresh it automatically on their next sync. Agent IDs are identities and are not affected.</p>
+        <div id="maint-out" style="margin:6px 0;font-size:13px;color:var(--muted)"></div>
+      </div>
+      <div class="tool" style="grid-column: 1 / -1;">
+        <h3>Logs</h3>
+        <p class="hint">Service log of this node (or of the managed node, in remote mode). Shows the last 100 lines by default; the filter searches the whole recent window and returns the last matching lines.</p>
+        <div class="row">
+          <select id="log-file" style="max-width:220px;font-size:12px"></select>
+          <input id="log-q" type="text" placeholder="filter…" style="font-size:12px;padding:3px 8px;max-width:220px">
+          <select id="log-lines" style="max-width:110px;font-size:12px">
+            <option value="100" selected>100</option>
+            <option value="300">300</option>
+            <option value="1000">1000</option>
+            <option value="2000">2000</option>
+          </select>
+          <button class="ghost" id="btn-log-refresh">Refresh</button>
+        </div>
+        <pre id="log-view" style="margin-top:8px;max-height:420px;overflow:auto;font-size:11.5px;line-height:1.5;background:var(--bg,#0f1117);border:1px solid var(--border,#2a2f45);padding:10px 12px;border-radius:8px;white-space:pre-wrap;word-break:break-all"></pre>
+        <div id="log-meta" style="margin-top:4px;font-size:11.5px;color:var(--muted)"></div>
+      </div>
+      <div class="tool" style="grid-column: 1 / -1;">
+        <h3>Ownership</h3>
+        <p class="hint">Every owner that holds memories on this host, with live and archived counts. Browse is filtered by <b>Acting as</b>; this list is not — so memories owned by an identity you are not browsing as (and not shared with you) show up here even when the Browse tab looks empty. Reassign folds one owner's memories into another (the target may already exist); delete removes them for good.</p>
+        <div class="row"><button class="ghost" id="btn-owners-refresh">Refresh owners</button></div>
+        <div class="toplist" id="owners-list" style="margin-top:8px"></div>
+      </div>
+      <div class="tool" style="grid-column: 1 / -1;">
+        <h3>Membership audit</h3>
+        <p class="hint">Recent team/project membership changes (create, delete, add/remove member). Actor "web" = a change made through this console.</p>
+        <div class="row"><button class="ghost" id="btn-audit-refresh">Refresh</button></div>
+        <div class="toplist" id="audit-list" style="margin-top:8px"></div>
+      </div>
+      <div class="tool" style="grid-column: 1 / -1;">
+        <h3>Federation</h3>
+        <p class="hint">Move memories between hosts. Download this host's bundle, or import a bundle exported elsewhere — memories and profiles merge last-writer-wins, links keep their strongest form.</p>
+        <div class="row">
+          <button class="ghost" id="btn-bundle-export">⬇ Download bundle</button>
+          <input type="file" id="bundle-file" accept=".jsonl" style="flex:1;min-width:160px">
+          <button class="ghost" id="btn-bundle-import">⬆ Import bundle</button>
+        </div>
+        <p class="hint">Downloads and file imports use this node.</p>
+        <div id="sync-out" class="sync-report" aria-live="polite" hidden></div>
+        <p class="hint">The latest result stays here until another operation or page reload.</p>
+        <div class="row" style="margin-top:12px">
+          <input id="peer-url" type="text" placeholder="peer url, e.g. http://host:8000">
+          <input id="peer-token" type="password" placeholder="peer token (optional)" style="max-width:180px">
+          <input id="peer-name" type="text" placeholder="peer name (optional)" style="max-width:150px">
+          <select id="peer-policy" title="what to sync to this peer" style="max-width:200px">
+            <option value="shared">shared (no private)</option>
+            <option value="full">full (all — trusted node)</option>
+          </select>
+          <button class="ghost" id="btn-peer-add">Add peer</button>
+          <button class="ghost" id="btn-sync-now">⇆ Sync mesh now</button>
+        </div>
+        <div class="toplist" id="peer-list" style="margin-top:8px"></div>
+      </div>
+      <div class="tool danger" style="grid-column: 1 / -1;">
+        <h3>⚠ Danger zone — forget an agent</h3>
+        <p class="hint">Permanently deletes EVERY memory owned by the agent id, all links touching them, and its recall profile. This cannot be undone.</p>
+        <div class="row">
+          <input id="purge-owner" type="text" placeholder="agent / owner id (e.g. mizuki)">
+          <button class="ghost dangerbtn" id="btn-purge">Delete all memories</button>
+        </div>
+        <div id="purge-out" style="margin-top:6px;font-size:13px;color:var(--muted)"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toasts"></div>
+
+<div id="login-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;align-items:center;justify-content:center">
+  <div style="background:var(--card,#1b1e2e);border:1px solid var(--border,#2a2f45);padding:22px 24px;border-radius:14px;width:min(420px,90vw);box-shadow:0 12px 40px rgba(0,0,0,.5)">
+    <div style="font-weight:700;font-size:16px;margin-bottom:6px">API token required</div>
+    <div style="color:var(--muted,#8b93b0);font-size:13px;margin-bottom:14px">Paste the token shown by <code>agent-memory token show</code>.</div>
+    <input id="login-token" type="password" placeholder="amos_\u2026" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:12px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="ghost" id="login-connect">Connect</button>
+      <span id="login-err" style="color:#e0555f;font-size:13px"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+__AMOS_CONSOLE_JS__
+</script>
+<div id="version-badge"></div>
+</body>
+</html>

@@ -1,5 +1,7 @@
 # Portfolio Status — AgentMemoryOS
 
+> **Historical snapshot (2026-06-09).** Retained for provenance only; NAS paths and `v0.1.0` / `feat/pr3-turbovec-provider` references below are superseded. See `pyproject.toml`, `CHANGELOG.md`, and `docs/ROADMAP.md`.
+
 Last updated: 2026-06-09 12:20:32 CST (+0800)
 
 This file is the portfolio-level entry required by the multi-project execution rules. It is intentionally scoped to this single official project entry until more projects are added to the same portfolio.
