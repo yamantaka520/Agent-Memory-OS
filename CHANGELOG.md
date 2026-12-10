@@ -4,7 +4,7 @@ All notable changes, newest first. Releases are published to
 [PyPI](https://pypi.org/project/agent-memory-os/) via Trusted Publishing and
 tagged on GitHub/GitLab.
 
-## [Unreleased]
+## [1.11.0] — 2026-12-10
 
 - Make bundle import and mesh-sync outcomes inspectable in the Federation panel, with persistent latest-operation results, per-peer details, named counts, and explicit confirmed rollback versus unconfirmed outcomes. Import errors now include a rollback confirmation header when the importer has rolled back; sync and bundle-processing behavior is unchanged.
 - Harden Web API responses and sync endpoints: attach default HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Content-Security-Policy`), enforce a bounded payload size (HTTP 413) and strict UTF-8 decoding (HTTP 400) on `POST /api/sync/import`, and stream unencrypted `GET /api/sync/export` responses outside the database lock.

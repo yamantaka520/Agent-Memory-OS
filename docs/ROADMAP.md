@@ -14,17 +14,17 @@ Governance rules:
    retrieval behavior) ships with matching Web UI support in the same
    milestone — the console must never lag the engine.
 
-## Unreleased (post-1.10.1)
+## Shipped — v1.11.x (hardening, owner snapshot sync & modularization)
 
-- **Inspectable federation outcomes (PR #27)**: persistent latest bundle-import
-  and mesh-sync results in the Federation panel with per-peer details, named
-  counts, and `X-AMOS-Import-Outcome: rolled-back` confirmation on failed
-  imports.
-- **Web API & CI hardening**: HTTP security headers (`X-Content-Type-Options`,
-  `X-Frame-Options`, `Referrer-Policy`, `Content-Security-Policy`), bounded
-  streaming body checks (HTTP 413 / 400 UTF-8 handling) on `/api/sync/import`,
-  off-lock streaming on `/api/sync/export`, Ruff static checks in CI, and MCP
-  extra coverage in the release workflow.
+- **v1.11.0 (2026-12-10)**: inspectable Federation operation results with
+  per-peer details and `X-AMOS-Import-Outcome: rolled-back` confirmation
+  (PR #27); Web API security headers, bounded `/api/sync/import` (HTTP 413 /
+  400 UTF-8), and off-lock streaming `/api/sync/export`; opt-in signed
+  exact-ID owner snapshot sync (`agent_memory_os.owner_sync`) with local
+  `owner_snapshot_origins` downgrade guards; Ruff static checks in CI and
+  `mcp` extra coverage in the release test gate; core modularization into
+  `static/`, `store/`, `web/`, and `cmds/` with unchanged public API and
+  byte-identical `web_ui.PAGE`.
 
 ## Shipped — v1.10.x (temporal recall & hardening)
 
@@ -239,13 +239,6 @@ not just what exists.
 
 ## Later / next
 
-- **Authenticated enrolled-owner federation**: support cryptographically
-  authenticated, explicitly granted owner snapshot sync (with local origin
-  pinning and legacy downgrade guards) so enrolled multi-node owners can
-  exchange team-scoped memories without weakening anonymous anti-impersonation.
-- **Core modularization**: decompose monolithic `db.py`, `web_app.py`,
-  `cli.py`, and `web_ui.py` into focused domain modules and static console
-  assets while preserving the zero-build packaging and public Python API.
 - **Revocation & expiry end-to-end regression suite** (community #28):
   deterministic multi-resident fixtures proving context-pack revocation,
   expiry exclusion, and explicit provenance over recency alone.
