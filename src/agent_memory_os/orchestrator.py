@@ -152,7 +152,6 @@ def orchestrate_context(
             placed.add(record.id)
         return picked
 
-    buckets: dict[str, list[str]] = {name: [] for name in SECTION_ORDER}
     # The task bucket is built AFTER warnings/procedures actually emit: a record
     # claimed by take_type but dropped by its section's token cap must still be
     # eligible for the task section (which has the largest share + surplus),
@@ -192,7 +191,7 @@ def orchestrate_context(
         used = approx_tokens(header) + 1
         kept_lines: list[str] = []
         kept_ids: list[str] = []
-        for entry, memory_id in zip(entry_lines, ids):
+        for entry, memory_id in zip(entry_lines, ids, strict=False):
             cost = approx_tokens(entry) + 1
             if used + cost > cap:
                 continue

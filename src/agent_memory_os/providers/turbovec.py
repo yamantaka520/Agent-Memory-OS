@@ -133,7 +133,7 @@ class TurbovecSemanticCandidateProvider:
         flat_ids = np.asarray(external_ids).reshape(-1)
 
         candidates: list[Candidate] = []
-        for rank, (score, external_id) in enumerate(zip(flat_scores, flat_ids), start=1):
+        for rank, (score, external_id) in enumerate(zip(flat_scores, flat_ids, strict=False), start=1):
             try:
                 clean_external_id = self._validate_external_id(external_id)
             except ValueError:

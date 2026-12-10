@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 from starlette._utils import get_route_path
 
@@ -29,6 +29,9 @@ from .constants import (
     WEB_FLEET_CONTENT_PREFIXES,
     WEB_FLEET_SIGNATURE_FRESHNESS_SECONDS,
     WEB_LOG_TAIL_READ_BYTES,
+    WEB_SECURITY_HEADERS,
+    WEB_SYNC_EXPORT_CHUNK_BYTES,
+    WEB_SYNC_IMPORT_MAX_BYTES,
 )
 from .schema import (
     MemoryRecord,
@@ -297,6 +300,13 @@ def create_app(home: str | Path | None = None, *, token: str | None = None,
         client.close()
 
     app = FastAPI(title="AgentMemoryOS Web UI", lifespan=lifespan)
+
+    @app.middleware("http")
+    async def add_security_headers(request: Request, call_next):
+        response = await call_next(request)
+        for header_name, header_value in WEB_SECURITY_HEADERS:
+            response.headers.setdefault(header_name, header_value)
+        return response
 
     if api_token or ro_token or sync_token:
         # Opt-in bearer-token gate for every API route. The page shell and
@@ -1178,25 +1188,52 @@ def create_app(home: str | Path | None = None, *, token: str | None = None,
 
         from .sync import export_bundle
 
-        with lock:
-            with tempfile.NamedTemporaryFile("w+", suffix=".jsonl", delete=False, encoding="utf-8") as handle:
-                export_bundle(client.store, handle.name, since=since or None,
-                              include_private=False, node_name=client.node_name)
-                handle.seek(0)
-                body = Path(handle.name).read_text(encoding="utf-8")
-            Path(handle.name).unlink(missing_ok=True)
-        from fastapi.responses import PlainTextResponse
+        with tempfile.NamedTemporaryFile(
+            "w+", suffix=".jsonl", delete=False, encoding="utf-8"
+        ) as handle:
+            tmp_path = Path(handle.name)
+        try:
+            with lock:
+                export_bundle(
+                    client.store, tmp_path, since=since or None,
+                    include_private=False, node_name=client.node_name,
+                )
+        except Exception:
+            tmp_path.unlink(missing_ok=True)
+            raise
 
+        headers = {"Content-Disposition": 'attachment; filename="agent-memory-bundle.jsonl"'}
         # Encrypt the bundle for the wire when a mesh key is configured. The
         # AMOSENC1 envelope is self-describing, so a peer with the same key
         # auto-detects and decrypts it (see crypto.py).
         if sync_secret:
+            from fastapi.responses import PlainTextResponse
+            try:
+                body = tmp_path.read_text(encoding="utf-8")
+            finally:
+                tmp_path.unlink(missing_ok=True)
             body = crypto.encrypt_bundle(body, sync_secret)
+            return PlainTextResponse(
+                body,
+                media_type="application/x-ndjson",
+                headers=headers,
+            )
 
-        return PlainTextResponse(
-            body,
+        def _stream_bundle():
+            try:
+                with tmp_path.open("rb") as reader:
+                    while True:
+                        chunk = reader.read(WEB_SYNC_EXPORT_CHUNK_BYTES)
+                        if not chunk:
+                            break
+                        yield chunk
+            finally:
+                tmp_path.unlink(missing_ok=True)
+
+        return StreamingResponse(
+            _stream_bundle(),
             media_type="application/x-ndjson",
-            headers={"Content-Disposition": 'attachment; filename="agent-memory-bundle.jsonl"'},
+            headers=headers,
         )
 
     @app.post("/api/sync/import")
@@ -1213,7 +1250,34 @@ def create_app(home: str | Path | None = None, *, token: str | None = None,
 
         from .sync import import_bundle
 
-        body = (await request.body()).decode("utf-8")
+        max_bytes = WEB_SYNC_IMPORT_MAX_BYTES
+        content_length = request.headers.get("content-length")
+        if content_length:
+            try:
+                if int(content_length) > max_bytes:
+                    raise HTTPException(
+                        status_code=413,
+                        detail=f"sync bundle exceeds maximum size of {max_bytes} bytes",
+                    )
+            except ValueError:
+                pass
+        chunks: list[bytes] = []
+        total_bytes = 0
+        async for chunk in request.stream():
+            total_bytes += len(chunk)
+            if total_bytes > max_bytes:
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"sync bundle exceeds maximum size of {max_bytes} bytes",
+                )
+            chunks.append(chunk)
+        try:
+            body = b"".join(chunks).decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail="sync bundle must be valid UTF-8",
+            ) from exc
         # Decrypt an encrypted push if we share the mesh key; reject one we
         # cannot open rather than merging ciphertext as if it were memory.
         if crypto.is_encrypted(body):

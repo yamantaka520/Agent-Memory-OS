@@ -1,8 +1,6 @@
 """First-class teams & projects (v0.13): membership, subset invariant, ACL,
 cascade, and project-scoped sync."""
 
-import tempfile
-
 import pytest
 from fastapi.testclient import TestClient
 

@@ -98,8 +98,8 @@ def apply_agents_config(store, home: str | Path | None) -> list[str]:
         existing = store.get_agent(entry["id"]) or {}
         specified = entry["_specified"]
 
-        def field(name, default):
-            return entry[name] if name in specified else existing.get(name, default)
+        def field(name, default, *, _entry=entry, _specified=specified, _existing=existing):
+            return _entry[name] if name in _specified else _existing.get(name, default)
 
         store.register_agent(
             entry["id"],

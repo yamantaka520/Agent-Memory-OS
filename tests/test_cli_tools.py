@@ -1,8 +1,6 @@
 import subprocess
 import sys
 
-import pytest
-
 from agent_memory_os import MemoryClient
 from agent_memory_os.tokens import load_token, token_path
 from agent_memory_os.web_app import create_app

@@ -20,7 +20,7 @@ def test_mcp_v2_serializes_shared_sqlite_client(monkeypatch, tmp_path):
     import anyio
     import mcp
 
-    Client = getattr(mcp, "Client")
+    Client = mcp.Client
 
     monkeypatch.setenv("AGENT_MEMORY_HOME", str(tmp_path))
     monkeypatch.setenv("AGENT_MEMORY_AGENT_ID", "thread-gate")

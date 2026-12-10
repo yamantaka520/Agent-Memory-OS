@@ -3226,7 +3226,7 @@ class MemoryStore:
     @staticmethod
     def _safe_provider_name(provider: CandidateProvider) -> str:
         try:
-            raw_name = getattr(provider, "name")
+            raw_name = provider.name
         except Exception:
             raw_name = provider.__class__.__name__
         return MemoryStore._safe_semantic_label(raw_name)

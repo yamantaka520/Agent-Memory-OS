@@ -40,7 +40,7 @@ def test_malformed_bundle_line_rolls_back_atomically(tmp_path, bad):
     before = _snapshot(c.store)
     path = tmp_path / "bad.jsonl"
     path.write_text(json.dumps({"kind": "bundle", "version": 3}) + "\n" + bad, encoding="utf-8")
-    with pytest.raises(Exception):
+    with pytest.raises((ValueError, KeyError, TypeError)):
         import_bundle(c.store, str(path), org_scope="full")
     # A corrupt line must roll the WHOLE merge back — no partial state.
     assert _snapshot(c.store) == before
@@ -88,7 +88,7 @@ def test_oversized_and_unicode_fields_do_not_crash(tmp_path):
     src = MemoryClient(home=tmp_path / "src")
     src.store.register_agent("a1")
     src.add("x" * 500_000, owner="a1", visibility=["global"])       # 0.5 MB content
-    src.add("emoji 🧠🔐 and 中文 and ​ zero-width", owner="a1", visibility=["global"])
+    src.add("emoji 🧠🔐 and 中文 and \u200b zero-width", owner="a1", visibility=["global"])
     out = tmp_path / "big.jsonl"
     export_bundle(src.store, out)
     stats = import_bundle(c.store, str(out), org_scope="full")

@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import json
 from contextlib import nullcontext
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .constants import SYNC_HTTP_TIMEOUT_SECONDS, SYNC_MAX_FUTURE_SKEW_SECONDS
@@ -92,7 +92,11 @@ def _ts_too_future(value: str | None) -> bool:
         ts = datetime.fromisoformat(norm)
     except ValueError:
         return False
-    now = datetime.now(ts.tzinfo) if ts.tzinfo else datetime.utcnow()
+    now = (
+        datetime.now(ts.tzinfo)
+        if ts.tzinfo
+        else datetime.now(timezone.utc).replace(tzinfo=None)
+    )
     return (ts - now).total_seconds() > SYNC_MAX_FUTURE_SKEW_SECONDS
 
 
