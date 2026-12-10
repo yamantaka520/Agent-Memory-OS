@@ -92,3 +92,35 @@ def test_sync_export_streams_unencrypted_and_encrypts_when_key_set(tmp_path, mon
         assert crypto.is_encrypted(enc.text)
         plain = crypto.decrypt_bundle(enc.text, secret)
         assert "Shared streaming note" in plain
+
+
+def test_web_ui_static_assets_assemble_cleanly_and_pass_js_syntax_check():
+    import shutil
+    import subprocess
+    import tempfile
+    from importlib import resources
+    from pathlib import Path
+
+    from agent_memory_os.constants import (
+        WEB_UI_GRAPH_SETTLE_FRAME_THRESHOLD,
+        WEB_UI_TOAST_DURATION_MILLISECONDS,
+    )
+    from agent_memory_os.web_ui import PAGE
+
+    static = resources.files("agent_memory_os.static")
+    js_raw = (static / "console.js").read_text(encoding="utf-8")
+    assert "__AMOS_" not in PAGE
+    assert "<!doctype html>" in PAGE
+
+    node = shutil.which("node")
+    if node is not None:
+        rendered_js = (
+            js_raw.replace("__AMOS_TOAST_DURATION_MILLISECONDS__", str(WEB_UI_TOAST_DURATION_MILLISECONDS))
+            .replace("__AMOS_GRAPH_SETTLE_FRAME_THRESHOLD__", str(WEB_UI_GRAPH_SETTLE_FRAME_THRESHOLD))
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            js_file = Path(tmp) / "console.js"
+            js_file.write_text(rendered_js, encoding="utf-8")
+            proc = subprocess.run([node, "--check", str(js_file)], capture_output=True, text=True)
+            assert proc.returncode == 0, proc.stderr
+
